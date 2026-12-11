@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - 2026-12-11
+
+- Reworded the tool descriptions and README lines for the two charting tools. No code changes.
+
 ## 0.2.0 — 2026-08-07
 
 New API coverage — nine new tools, fifteen total:

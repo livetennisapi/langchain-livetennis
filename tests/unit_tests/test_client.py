@@ -424,3 +424,45 @@ def test_retry_recovers_on_second_attempt() -> None:
     )
     assert api.list_fixtures()["meta"]["count"] == 0
     assert len(calls) == 2
+
+
+def _refusing_client(body: dict[str, object]) -> LiveTennisClient:
+    """A client whose every request gets a 403 with ``body``."""
+    return LiveTennisClient(
+        api_key="k",
+        max_retries=0,
+        client=httpx.Client(
+            transport=httpx.MockTransport(lambda _: httpx.Response(403, json=body))
+        ),
+    )
+
+
+@pytest.mark.parametrize("value", ["ultra", "ULTRA", " Ultra "])
+def test_403_naming_ultra_names_ultra(value: str) -> None:
+    api = _refusing_client({"error": "upgrade_required", "upgrade_tier": value})
+    with pytest.raises(LiveTennisUpgradeRequired) as exc:
+        api.list_rankings("atp")
+    assert exc.value.required_tier == "ULTRA"
+    assert str(exc.value) == (
+        "403 from Live Tennis API: upgrade_required: this endpoint needs the "
+        "ULTRA plan. See https://livetennisapi.com/#pricing"
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"error": "upgrade_required"},
+        {"error": "upgrade_required", "upgrade_tier": "platinum"},
+        {"error": "upgrade_required", "upgrade_tier": 3},
+    ],
+)
+def test_403_naming_no_plan_says_a_higher_plan(body: dict[str, object]) -> None:
+    api = _refusing_client(body)
+    with pytest.raises(LiveTennisUpgradeRequired) as exc:
+        api.list_rankings("atp")
+    assert exc.value.required_tier is None
+    assert str(exc.value) == (
+        "403 from Live Tennis API: upgrade_required: this endpoint needs a "
+        "higher plan. See https://livetennisapi.com/#pricing"
+    )

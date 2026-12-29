@@ -53,14 +53,14 @@ class LiveTennisToolkit(BaseToolkit):
         BASIC+ - ``live_tennis_h2h``, ``live_tennis_archive_matches``,
         ``live_tennis_archive_players``, ``live_tennis_archive_career``
         (and ``status="completed"`` on ``live_tennis_matches``).
-        PRO+ - ``live_tennis_rankings``.
-        ULTRA - ``live_tennis_player_rankings``,
+        ULTRA - ``live_tennis_rankings``, ``live_tennis_player_rankings``,
         ``live_tennis_match_statistics``, ``live_tennis_charting_player``,
         ``live_tennis_charting_match``.
 
         A tool above the key's plan still binds and appears in
-        :meth:`get_tools`; calling it surfaces the API's 403 as a
-        ``ToolException`` naming the plan that unlocks it.
+        :meth:`get_tools`. Calling it surfaces the API's 403 as a
+        ``ToolException``. The message names the plan when the API's answer
+        names one.
     """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)

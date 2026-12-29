@@ -45,7 +45,7 @@ MATCH_STATUSES = ("live", "upcoming", "completed")
 #: Tours the results archive (1968-2022) covers.
 ARCHIVE_TOURS = ("atp", "wta")
 
-#: Ranking systems ``/rankings`` can list in rank order (PRO mode). UTR has no
+#: Ranking systems ``/rankings`` can list in rank order (listing mode). UTR has no
 #: listing - it is a rating, not a ranking.
 RANKING_LIST_SYSTEMS = ("atp", "wta", "itf_jt", "itf_mt", "itf_wt")
 
@@ -59,6 +59,11 @@ MAX_LIMIT = 200
 MAX_PLAYER_IDS = 50
 
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+#: The plans a 403 body may name in ``upgrade_tier``.
+_PLANS = frozenset({"FREE", "BASIC", "PRO", "ULTRA"})
+
+PRICING_URL = "https://livetennisapi.com/#pricing"
 
 
 def _retry_after_seconds(headers: httpx.Headers) -> float | None:
@@ -94,6 +99,26 @@ def _message(response: httpx.Response) -> str:
             if isinstance(value, str):
                 return value
     return str(body)[:200]
+
+
+def _upgrade_tier(response: httpx.Response) -> str | None:
+    """The plan a 403 body names in ``upgrade_tier``, upper-cased.
+
+    The value is read case-insensitively and kept only when it is a known plan.
+    """
+    value = _body(response).get("upgrade_tier")
+    if not isinstance(value, str):
+        return None
+    plan = value.strip().upper()
+    return plan if plan in _PLANS else None
+
+
+def _raise_upgrade_required(response: httpx.Response, message: str) -> NoReturn:
+    """Raise a 403 that names a plan only when the API named one."""
+    plan = _upgrade_tier(response)
+    needs = f"the {plan} plan" if plan else "a higher plan"
+    detail = f"{message}: this endpoint needs {needs}. See {PRICING_URL}"
+    raise LiveTennisUpgradeRequired(detail, required_tier=plan)
 
 
 def _raise_rate_limited(response: httpx.Response, message: str) -> NoReturn:
@@ -150,7 +175,7 @@ def _raise_for_status(response: httpx.Response) -> None:
         )
         raise LiveTennisAuthError(unauthorized)
     if status == httpx.codes.FORBIDDEN:
-        raise LiveTennisUpgradeRequired(message)
+        _raise_upgrade_required(response, message)
     if status == httpx.codes.NOT_FOUND:
         raise LiveTennisNotFound(message)
     if status == httpx.codes.BAD_REQUEST:
@@ -415,7 +440,7 @@ class LiveTennisClient:
         as_of: str | None = None,
         limit: int | None = None,
     ) -> Any:
-        """``GET /rankings`` in listing mode - the full published table (PRO).
+        """``GET /rankings`` in listing mode - the full published table (ULTRA).
 
         Args:
             system: Exactly one of ``atp``, ``wta``, ``itf_jt``, ``itf_mt``,

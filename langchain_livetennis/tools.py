@@ -4,10 +4,10 @@ Read-only tools, one per public v1 endpoint. Each returns a JSON string, so
 the model sees the API payload unaltered rather than a lossy prose summary.
 
 Tier gates: every tool states in its description which plan unlocks it, so an
-agent can explain a 403 instead of retrying it. FREE covers live/upcoming
-matches, players and fixtures; BASIC adds completed matches, head-to-head and
-the 1968-2022 results archive; PRO adds the rankings listing; ULTRA adds
-per-player as-of rankings, in-play statistics and shot-level charting.
+agent can explain a 403 instead of retrying it. FREE covers live and upcoming
+matches, players and fixtures. BASIC adds completed matches, head-to-head and
+the 1968-2022 results archive. ULTRA adds the rankings in both modes, in-play
+statistics and shot-level charting.
 """
 
 from __future__ import annotations
@@ -730,7 +730,7 @@ class LiveTennisRankingsInput(BaseModel):
 class LiveTennisRankingsTool(_LiveTennisBaseTool):
     """The full published ranking table for one system, in rank order.
 
-    Requires the PRO plan or above.
+    Requires the ULTRA plan.
 
     Invoke:
         .. code-block:: python
@@ -747,8 +747,8 @@ class LiveTennisRankingsTool(_LiveTennisBaseTool):
         "previous_rank, points and the player's name as published (player_id "
         "is null for players outside the live roster, so the table has no "
         "silent holes). Use it for 'who is world number N' and top-N "
-        "questions. Requires the PRO plan or above - lower tiers get "
-        "HTTP 403. Returns JSON."
+        "questions. Requires the ULTRA plan. Lower tiers get HTTP 403. "
+        "Returns JSON."
     )
     args_schema: type[BaseModel] = LiveTennisRankingsInput
 

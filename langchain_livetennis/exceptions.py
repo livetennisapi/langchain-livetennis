@@ -25,7 +25,22 @@ class LiveTennisUpgradeRequired(LiveTennisAPIError):
 
     ``status="completed"`` on ``/matches`` is the case a FREE key hits first: it
     is part of the paid History product and needs BASIC or above.
+
+    Attributes:
+        required_tier: The plan the API names in the 403 body's
+            ``upgrade_tier``, upper-cased. ``None`` when the body names no
+            known plan. The message names a plan only when this is set.
     """
+
+    def __init__(self, message: str, *, required_tier: str | None = None) -> None:
+        """Record the plan the API named alongside the message.
+
+        Args:
+            message: Human-readable description of the failure.
+            required_tier: The plan from the body's ``upgrade_tier``, if any.
+        """
+        super().__init__(message)
+        self.required_tier = required_tier
 
 
 class LiveTennisNotFound(LiveTennisAPIError):

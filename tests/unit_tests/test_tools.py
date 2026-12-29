@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import httpx
 import pytest
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool, ToolException
@@ -51,7 +52,7 @@ GATED_TOOLS = {
     LiveTennisArchiveMatchesTool: "BASIC",
     LiveTennisArchivePlayersTool: "BASIC",
     LiveTennisArchiveCareerTool: "BASIC",
-    LiveTennisRankingsTool: "PRO",
+    LiveTennisRankingsTool: "ULTRA",
     LiveTennisPlayerRankingsTool: "ULTRA",
     LiveTennisMatchStatisticsTool: "ULTRA",
     LiveTennisChartingPlayerTool: "ULTRA",
@@ -188,6 +189,19 @@ def test_upgrade_required_surfaces_as_a_tool_exception(
 ) -> None:
     with pytest.raises(ToolException, match="403"):
         LiveTennisMatchesTool(client=client).invoke({"status": "completed"})
+
+
+def test_tool_exception_names_the_plan_the_api_names() -> None:
+    body = {"error": "upgrade_required", "upgrade_tier": "ultra"}
+    api = LiveTennisClient(
+        api_key="k",
+        max_retries=0,
+        client=httpx.Client(
+            transport=httpx.MockTransport(lambda _: httpx.Response(403, json=body))
+        ),
+    )
+    with pytest.raises(ToolException, match="needs the ULTRA plan"):
+        LiveTennisRankingsTool(client=api).invoke({"system": "atp"})
 
 
 @pytest.mark.parametrize("tool_cls", list(GATED_TOOLS))
